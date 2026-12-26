@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: moto-rent-bot
+  main:
+    web-application-type: none
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/motorent}
+    username: ${DATABASE_USERNAME:motorent}
+    password: ${DATABASE_PASSWORD:motorent}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+telegram:
+  bot:
+    token: ${TELEGRAM_BOT_TOKEN:}
+    username: ${TELEGRAM_BOT_USERNAME:}
+
+crm:
+  provider: ${CRM_PROVIDER:allrent}
+  allrent:
+    base-url: ${CRM_BASE_URL:}
+    api-token: ${CRM_API_TOKEN:}
+
+application:
+  admin-telegram-ids: ${ADMIN_TELEGRAM_IDS:}
+  timezone: ${APP_TIMEZONE:}
+  dialog-state:
+    ttl: ${DIALOG_STATE_TTL:24h}
+    cleanup-interval-ms: ${DIALOG_STATE_CLEANUP_MS:3600000}
+  rental:
+    pickup-time: ${RENTAL_PICKUP_TIME:10:00}
+    return-time: ${RENTAL_RETURN_TIME:10:00}
