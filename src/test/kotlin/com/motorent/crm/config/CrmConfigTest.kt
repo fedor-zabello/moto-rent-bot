@@ -1,6 +1,7 @@
 package com.motorent.crm.config
 
 import com.motorent.crm.adapter.allrent.AllRentProvider
+import com.motorent.crm.adapter.mock.MockRentalProvider
 import com.motorent.crm.domain.RentalProvider
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -22,6 +23,17 @@ class CrmConfigTest {
             assertThat(it).hasSingleBean(RentalProvider::class.java)
             assertThat(it.getBean(RentalProvider::class.java)).isInstanceOf(AllRentProvider::class.java)
         }
+    }
+
+    @Test
+    fun `mock provider is selected when configured`() {
+        ApplicationContextRunner()
+            .withUserConfiguration(CrmConfig::class.java)
+            .withPropertyValues("crm.provider=mock", "crm.allrent.base-url=")
+            .run {
+                assertThat(it).hasSingleBean(RentalProvider::class.java)
+                assertThat(it.getBean(RentalProvider::class.java)).isInstanceOf(MockRentalProvider::class.java)
+            }
     }
 
     @Test

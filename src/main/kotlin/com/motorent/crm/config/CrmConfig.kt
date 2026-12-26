@@ -3,6 +3,7 @@ package com.motorent.crm.config
 import com.motorent.crm.adapter.allrent.AllRentClient
 import com.motorent.crm.adapter.allrent.AllRentProperties
 import com.motorent.crm.adapter.allrent.AllRentProvider
+import com.motorent.crm.adapter.mock.MockRentalProvider
 import com.motorent.crm.domain.RentalProvider
 import com.motorent.rental.config.RentalProperties
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression
@@ -30,4 +31,8 @@ class CrmConfig {
             .build()
         return AllRentProvider(AllRentClient(webClient), rentalProperties)
     }
+
+    @Bean
+    @ConditionalOnExpression("'\${crm.provider}' == 'mock'")
+    fun mockRentalProvider(): RentalProvider = MockRentalProvider()
 }

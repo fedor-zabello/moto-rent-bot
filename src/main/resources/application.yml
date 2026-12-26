@@ -18,8 +18,10 @@ spring:
 telegram:
   bot:
     token: ${TELEGRAM_BOT_TOKEN:}
-    username: ${TELEGRAM_BOT_USERNAME:beri_kati_bot}
+    username: ${TELEGRAM_BOT_USERNAME:}
 
+# To run locally against the in-memory mock provider (no real CRM required):
+#   CRM_PROVIDER=mock ./gradlew bootRun
 crm:
   provider: ${CRM_PROVIDER:allrent}
   allrent:
