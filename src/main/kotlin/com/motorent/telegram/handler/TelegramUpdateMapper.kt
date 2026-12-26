@@ -19,15 +19,31 @@ object TelegramUpdateMapper {
                 userTelegramId = callbackQuery.from?.id,
                 callbackQueryId = callbackQuery.id,
                 callbackData = callbackQuery.data,
+                firstName = callbackQuery.from?.firstName,
+                lastName = callbackQuery.from?.lastName,
             )
         }
 
-        val message = update.message
-        if (message != null && message.hasText()) {
+        val message = update.message ?: return null
+        val from = message.from
+        if (message.hasText()) {
             return BotUpdate(
                 chatId = message.chatId,
-                userTelegramId = message.from?.id,
+                userTelegramId = from?.id,
                 text = message.text,
+                firstName = from?.firstName,
+                lastName = from?.lastName,
+                contactPhone = message.contact?.phoneNumber,
+            )
+        }
+
+        if (message.contact != null) {
+            return BotUpdate(
+                chatId = message.chatId,
+                userTelegramId = from?.id,
+                firstName = from?.firstName,
+                lastName = from?.lastName,
+                contactPhone = message.contact.phoneNumber,
             )
         }
         return null

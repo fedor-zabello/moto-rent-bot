@@ -7,4 +7,5 @@ import java.time.LocalTime
 data class RentalProperties(
     val pickupTime: LocalTime = LocalTime.of(10, 0),
     val returnTime: LocalTime = LocalTime.of(10, 0),
+    val pageSize: Int = 6,
 )

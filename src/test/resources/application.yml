@@ -1,0 +1,7 @@
+crm:
+  provider: mock
+
+telegram:
+  bot:
+    token: ""
+    username: ""

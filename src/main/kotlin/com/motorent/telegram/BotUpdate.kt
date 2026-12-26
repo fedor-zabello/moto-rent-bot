@@ -11,4 +11,7 @@ data class BotUpdate(
     val text: String? = null,
     val callbackQueryId: String? = null,
     val callbackData: String? = null,
+    val firstName: String? = null,
+    val lastName: String? = null,
+    val contactPhone: String? = null,
 )

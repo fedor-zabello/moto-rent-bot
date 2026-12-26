@@ -4,6 +4,7 @@ import com.motorent.telegram.BotAction
 import com.motorent.telegram.BotUpdate
 import com.motorent.telegram.keyboard.MainMenuKeyboard
 import com.motorent.telegram.message.Messages
+import com.motorent.telegram.state.DialogState
 import com.motorent.telegram.state.DialogStateService
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
@@ -11,16 +12,23 @@ import org.springframework.stereotype.Component
 @Component
 class TelegramUpdateHandler(
     private val dialogStateService: DialogStateService,
+    private val rentalScenarioHandler: RentalScenarioHandler,
 ) : UpdateHandler {
 
     private val log = LoggerFactory.getLogger(TelegramUpdateHandler::class.java)
 
     override fun handle(update: BotUpdate): List<BotAction> {
         return try {
+            val state = dialogStateService.getState(update.chatId)
             when {
-                update.callbackData != null -> handleCallback(update)
+                update.callbackData != null -> handleCallback(update, state)
                 update.text == "/start" -> start(update)
-                update.text == Messages.CANCEL -> cancel(update)
+                update.text == Messages.CANCEL -> {
+                    if (state in RENTAL_STATES) rentalScenarioHandler.cancel(update) else cancel(update)
+                }
+
+                update.text == MainMenuKeyboard.RENT -> rentalScenarioHandler.start(update)
+                state in RENTAL_STATES -> rentalScenarioHandler.handle(update, state)
                 else -> handleText(update)
             }
         } catch (e: Exception) {
@@ -39,16 +47,19 @@ class TelegramUpdateHandler(
         return listOf(BotAction.SendMessage(update.chatId, Messages.CANCELLED, MainMenuKeyboard.build()))
     }
 
-    private fun handleCallback(update: BotUpdate): List<BotAction> {
+    private fun handleCallback(update: BotUpdate, state: DialogState): List<BotAction> {
         val callbackQueryId = update.callbackQueryId ?: return emptyList()
-        val currentState = dialogStateService.getState(update.chatId)
 
-        if (!CallbackValidator.isValid(update.callbackData, currentState)) {
+        if (!CallbackValidator.isValid(update.callbackData, state)) {
             dialogStateService.reset(update.chatId)
             return listOf(
                 BotAction.AnswerCallback(callbackQueryId, Messages.STALE_CALLBACK),
                 BotAction.SendMessage(update.chatId, Messages.STALE_CALLBACK, MainMenuKeyboard.build()),
             )
+        }
+
+        if (state in RENTAL_STATES) {
+            return listOf(BotAction.AnswerCallback(callbackQueryId)) + rentalScenarioHandler.handle(update, state)
         }
 
         return listOf(
@@ -60,7 +71,6 @@ class TelegramUpdateHandler(
     private fun handleText(update: BotUpdate): List<BotAction> {
         val text = update.text ?: return emptyList()
         return when (text) {
-            MainMenuKeyboard.RENT,
             MainMenuKeyboard.PARTNER,
             MainMenuKeyboard.LEGAL,
             MainMenuKeyboard.CONTACT,
@@ -68,5 +78,16 @@ class TelegramUpdateHandler(
 
             else -> listOf(BotAction.SendMessage(update.chatId, Messages.MAIN_MENU, MainMenuKeyboard.build()))
         }
+    }
+
+    companion object {
+        private val RENTAL_STATES = setOf(
+            DialogState.SELECT_MOTORCYCLE,
+            DialogState.SELECT_START_DATE,
+            DialogState.SELECT_END_DATE,
+            DialogState.CONFIRM_BOOKING,
+            DialogState.WAITING_FOR_CONTACT,
+            DialogState.BOOKING_COMPLETED,
+        )
     }
 }
