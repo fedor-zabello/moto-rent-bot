@@ -25,9 +25,13 @@ class TelegramConfig {
         MotorentTelegramBot(properties.token, properties.username, updateHandler)
 
     @Bean
-    fun telegramBotRegistrar(botsApi: TelegramBotsApi, bot: MotorentTelegramBot): ApplicationRunner =
+    fun telegramBotRegistrar(
+        botsApi: TelegramBotsApi,
+        bot: MotorentTelegramBot,
+        properties: TelegramProperties,
+    ): ApplicationRunner =
         ApplicationRunner {
-            if (bot.getBotToken().isBlank()) {
+            if (properties.token.isBlank()) {
                 log.info("Telegram bot token is not configured; skipping long-polling registration")
             } else {
                 botsApi.registerBot(bot)

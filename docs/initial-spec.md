@@ -25,7 +25,7 @@ CRM является единственным источником истины 
 
 - Kotlin.
 - Java 21.
-- Spring Boot 3.x.
+- Spring Boot 4.x.
 - Spring Web MVC (синхронная модель).
 - Spring Data JPA.
 - Spring Validation.

@@ -64,3 +64,14 @@ Spring Framework 7 сохраняет WebClient (spring-webflux). Проверя
 ## Open Questions
 
 - Точный список свойств, удалённых в Boot 4 для нашего конфига — определяется на шаге 2 через `spring-boot-properties-migrator`; на план не влияет.
+
+## Breaking changes (discovered)
+
+Результат шага 1 (`compileKotlin compileTestKotlin` + резолв зависимостей):
+
+- **Reactor (Spring Framework 7.1.1):** `Mono<T>` теперь объявляет bound `T : Any` → ошибка компиляции в `AllRentClient.block()` (`fun <T> block(mono: Mono<T>)`). Фикс: `<T : Any>`.
+- **JSON-стек (D4):** дефолт Boot 4 — Jackson 3 (`tools.jackson:jackson-databind:3.1.9` через `spring-boot-starter-jackson`). Остались на Jackson 3 (меньше правок): DTO по-прежнему используют Jackson 2-аннотации `com.fasterxml.jackson.annotation.*`, совместимые через `jackson-annotations:2.21`; Kotlin-модуль заменён `jackson-module-kotlin` (2.x) → `tools.jackson.module:jackson-module-kotlin` (3.1.9). Контракт подтверждён тестами WireMock (`@JsonProperty`/`@JsonIgnoreProperties` читаются корректно).
+- **Hibernate 7.4.18** (было 6.x), **Flyway 12.11.0** (было 11.x), **hibernate-validator 9.1.6**.
+- **Flyway auto-config переехала** в отдельный модуль `spring-boot-flyway` (в Boot 4 больше нет в `spring-boot-autoconfigure`) → без него Flyway не запускался, `ddl-auto: validate` падал на `missing table [dialog_states]`. Фикс: добавить `org.springframework.boot:spring-boot-flyway`.
+- **Testcontainers 2.0.5:** артефакты переименованы (`postgresql`/`junit-jupiter` → `testcontainers-postgresql`/`testcontainers-junit-jupiter`), класс `org.testcontainers.containers.PostgreSQLContainer` deprecated → заменён на `org.testcontainers.postgresql.PostgreSQLContainer` (не-дженерик).
+- **`spring-boot-properties-migrator`** резолвится как `4.2.1`; логи о переименованных/удалённых `spring.*`-свойствах — при старте контекста (см. шаг 2.3/3.1).

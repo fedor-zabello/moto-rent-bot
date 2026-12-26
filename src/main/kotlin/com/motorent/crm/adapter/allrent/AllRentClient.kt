@@ -113,7 +113,7 @@ class AllRentClient(
     private fun retryAfterSeconds(response: ClientResponse): Long? =
         response.headers().header("Retry-After").firstOrNull()?.toLongOrNull()
 
-    private fun <T> block(mono: Mono<T>): T? =
+    private fun <T : Any> block(mono: Mono<T>): T? =
         try {
             mono.onErrorMap(WebClientRequestException::class.java) {
                 ExternalServiceException("CRM is temporarily unavailable", it)
