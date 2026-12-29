@@ -24,7 +24,26 @@ class MotorentTelegramBot(
 
     override fun onUpdateReceived(update: Update) {
         val botUpdate = TelegramUpdateMapper.toBotUpdate(update) ?: return
+        log.info(
+            "Incoming update: chatId={} type={} callbackData={} text={} contactPhone={}",
+            botUpdate.chatId,
+            when {
+                botUpdate.callbackData != null -> "callback"
+                botUpdate.contactPhone != null -> "contact"
+                botUpdate.text != null -> "text"
+                else -> "other"
+            },
+            botUpdate.callbackData,
+            botUpdate.text,
+            maskPhone(botUpdate.contactPhone),
+        )
         updateHandler.handle(botUpdate).forEach { execute(it) }
+    }
+
+    private fun maskPhone(phone: String?): String = when {
+        phone.isNullOrBlank() -> "none"
+        phone.length <= 4 -> "***"
+        else -> "***" + phone.takeLast(4)
     }
 
     private fun execute(action: BotAction) {

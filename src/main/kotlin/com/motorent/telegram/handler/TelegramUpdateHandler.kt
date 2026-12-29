@@ -19,18 +19,22 @@ class TelegramUpdateHandler(
 
     override fun handle(update: BotUpdate): List<BotAction> {
         return try {
-            val state = dialogStateService.getState(update.chatId)
-            when {
-                update.callbackData != null -> handleCallback(update, state)
+            val from = dialogStateService.getState(update.chatId)
+            val actions = when {
+                update.callbackData != null -> handleCallback(update, from)
                 update.text == "/start" -> start(update)
                 update.text == Messages.CANCEL -> {
-                    if (state in RENTAL_STATES) rentalScenarioHandler.cancel(update) else cancel(update)
+                    if (from in RENTAL_STATES) rentalScenarioHandler.cancel(update) else cancel(update)
                 }
 
                 update.text == MainMenuKeyboard.RENT -> rentalScenarioHandler.start(update)
-                state in RENTAL_STATES -> rentalScenarioHandler.handle(update, state)
+                from in RENTAL_STATES -> rentalScenarioHandler.handle(update, from)
                 else -> handleText(update)
             }
+            val to = dialogStateService.getState(update.chatId)
+            log.debug("State transition: chatId={} {} -> {}", update.chatId, from, to)
+            actions.forEach { log.debug("Outgoing action: {}", it) }
+            actions
         } catch (e: Exception) {
             log.warn("Unhandled update", e)
             listOf(BotAction.SendMessage(update.chatId, Messages.ERROR, MainMenuKeyboard.build()))

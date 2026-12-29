@@ -243,9 +243,13 @@ class RentalScenarioHandler(
 
     private fun handleContact(update: BotUpdate): List<BotAction> {
         val chatId = update.chatId
-        val phone = update.contactPhone
-        if (phone.isNullOrBlank()) {
+        val raw = update.contactPhone ?: update.text
+        if (raw.isNullOrBlank()) {
             return listOf(BotAction.SendMessage(chatId, Messages.CONTACT_PROMPT, ContactRequestKeyboard.build()))
+        }
+        val phone = PhoneNumber.normalize(raw)
+        if (phone == null) {
+            return listOf(BotAction.SendMessage(chatId, Messages.INVALID_PHONE, ContactRequestKeyboard.build()))
         }
         val telegramId = telegramId(update)
         val ctx = context(chatId)

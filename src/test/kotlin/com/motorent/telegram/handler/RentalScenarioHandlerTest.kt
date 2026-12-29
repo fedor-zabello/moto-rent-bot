@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.time.Clock
@@ -144,6 +145,46 @@ class RentalScenarioHandlerTest {
         assertThat(store.containsKey(chatId)).isFalse()
         val send = result.filterIsInstance<BotAction.SendMessage>().single()
         assertThat(send.text).contains("B-1")
+    }
+
+    @Test
+    fun `manual text phone input completes booking`() {
+        store[chatId] = Stored(
+            DialogState.WAITING_FOR_CONTACT,
+            codec.serialize(RentalContext(motorcycleId = "m1", startDate = start, endDate = end, idempotencyKey = "key-1")),
+        )
+        whenever(userService.resolveCustomer(any(), any(), any(), any()))
+            .thenReturn(Customer("c1", "Иван", "Петров", "+79990001122"))
+        whenever(bookingService.book(any(), any(), any(), any())).thenReturn(
+            Booking("b1", "B-1", "c1", LocalDateTime.of(2027, 1, 10, 10, 0), LocalDateTime.of(2027, 1, 13, 10, 0), Money.of("13500.00"), "active", "not_paid")
+        )
+
+        val result = handler.handle(
+            BotUpdate(chatId = chatId, userTelegramId = userId, firstName = "Иван", lastName = "Петров", text = "89990001122"),
+            DialogState.WAITING_FOR_CONTACT,
+        )
+
+        verify(userService).resolveCustomer(userId, "Иван", "Петров", "+79990001122")
+        verify(bookingOperationService).markDone("key-1", "b1")
+        assertThat(store.containsKey(chatId)).isFalse()
+        assertThat(result.filterIsInstance<BotAction.SendMessage>().single().text).contains("B-1")
+    }
+
+    @Test
+    fun `invalid phone input is rejected`() {
+        store[chatId] = Stored(
+            DialogState.WAITING_FOR_CONTACT,
+            codec.serialize(RentalContext(motorcycleId = "m1", startDate = start, endDate = end, idempotencyKey = "key-1")),
+        )
+
+        val result = handler.handle(
+            BotUpdate(chatId = chatId, userTelegramId = userId, text = "; DROP TABLE users; --"),
+            DialogState.WAITING_FOR_CONTACT,
+        )
+
+        verify(userService, never()).resolveCustomer(any(), any(), any(), any())
+        assertThat(store[chatId]?.state).isEqualTo(DialogState.WAITING_FOR_CONTACT)
+        assertThat(result.filterIsInstance<BotAction.SendMessage>().single().text).isEqualTo(Messages.INVALID_PHONE)
     }
 
     @Test

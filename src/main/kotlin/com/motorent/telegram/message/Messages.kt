@@ -26,7 +26,8 @@ object Messages {
     const val CONFIRM_PROMPT = "Подтвердите бронирование:"
 
     // Contact
-    const val CONTACT_PROMPT = "Поделитесь номером телефона, чтобы мы могли оформить аренду."
+    const val CONTACT_PROMPT = "Поделитесь номером телефона или введите его вручную, чтобы мы могли оформить аренду."
+    const val INVALID_PHONE = "Некорректный номер телефона. Введите номер в формате +7XXXXXXXXXX."
 
     // Booking outcomes
     const val BOOKING_UNAVAILABLE = "Эти даты уже заняты. Выберите другие даты."
